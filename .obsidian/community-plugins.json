@@ -1,3 +1,7 @@
 [
-  "fast-note-sync"
+  "fast-note-sync",
+  "dataview",
+  "obsidian-shellcommands",
+  "agent-client",
+  "homepage"
 ]
