@@ -13,3 +13,11 @@ venv/
 # OS
 .DS_Store
 Thumbs.db
+
+# Agora 运行时产物（watcher/抓取数据，本地生成，不进 git）
+content/_inbox/.watcher-state.json
+content/_inbox/watcher.log
+content/_inbox/_candidates_raw-*.md
+content/_inbox/signals/*.json
+content/_inbox/feed-health.md
+content/_inbox/archive/
