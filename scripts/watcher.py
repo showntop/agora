@@ -261,7 +261,6 @@ def main(argv: list[str] | None = None) -> int:
     if args.once:
         state = scan_once(state)
         save_state(state)
-        _refresh_next_action()
         log("单次扫描完成")
         return 0
 
@@ -269,7 +268,6 @@ def main(argv: list[str] | None = None) -> int:
         try:
             state = scan_once(state)
             save_state(state)
-            _refresh_next_action()
         except Exception as exc:
             log(f"扫描异常（已吞掉继续）：{exc}")
         time.sleep(args.interval)
