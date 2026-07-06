@@ -1,21 +1,29 @@
 #!/usr/bin/env bash
 # Agora watcher 的 launchd 启动 wrapper。
 #
-# 为什么需要它：仓库在 ~/Documents 下，macOS TCC 隐私保护阻止 launchd 守护进程
-# 直接访问 Documents。需要给"完全磁盘访问"权限——但授权对象必须是一个明确的可执行
-# 文件，所以用这个 wrapper。授权这个文件后，它 cd 进仓库再跑 watcher.py。
+# 作用：
+# 1. cd 到仓库根（launchd 默认工作目录是 /，且含空格路径在某些 macOS 版本触发 EX_CONFIG）
+# 2. 找到正确的 python3（feedparser 装的那个），跑 watcher.py
 #
-# 授权步骤（必做，否则 watcher 起不来）：
-#   系统设置 → 隐私与安全性 → 完全磁盘访问 → 点 + → 选这个文件：
-#     /Users/denny/Documents/Obsidian Vault/agora/scripts/watcher-launch.sh
-#   （如果加不上 .sh，把"终端"或 /bin/bash 加进去也行）
+# 为什么用 wrapper 而不是 plist 直接调 python：
+# 仓库可能在 ~/Documents 下（受 macOS TCC 保护），launchd 主进程打不开 Documents 里的
+# 日志文件 → EX_CONFIG 78。用 /bin/bash 调本脚本、并给 /bin/bash 授权"完全磁盘访问"后，
+# bash 能访问 Documents。日志本身放 ~/Library/Logs/agora/（无 TCC 限制）。
 #
-# 这个脚本本身不做事，只是确保工作目录正确后启动 watcher。
+# 授权步骤（必做）：见 scripts/setup.sh 输出的提示，或 docs/Obsidian工作台自动化.md。
 set -euo pipefail
 
-# cd 到仓库根（脚本所在目录的上一级）
+# cd 到仓库根（脚本所在目录的上一级）—— 自动定位，不硬编码路径
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
 
-# 用 miniconda 的 python（feedparser 装在这）。带 -u 看实时日志。
-exec /Users/denny/miniconda3/bin/python3 -u "$ROOT/scripts/watcher.py" --interval 60
+# 找 python3：优先仓库依赖装的那个。$PYTHON 由 setup.sh 通过环境变量传入；
+# 没有就用 PATH 里的 python3（launchd plist 会把 miniconda/bin 加进 PATH）。
+PYTHON="${PYTHON:-$(command -v python3 || true)}"
+if [[ -z "$PYTHON" ]]; then
+  echo "找不到 python3，请用 setup.sh 安装" >&2
+  exit 1
+fi
+
+# -u 看实时日志（无缓冲），launchd 会捕获 stdout/stderr 到 ~/Library/Logs/agora/
+exec "$PYTHON" -u "$ROOT/scripts/watcher.py" --interval 60
