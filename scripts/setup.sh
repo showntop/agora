@@ -108,70 +108,57 @@ ok "仓库结构正确"
 # ─── 5. 生成 plist（用真实路径，带 PATH）───
 step "生成 launchd 配置"
 mkdir -p "$HOME/Library/LaunchAgents"
+mkdir -p "$HOME/Library/Logs/agora"
 
-# 构造 PATH：把 claude 所在目录 + python 所在目录 + 系统默认都带上
+# 构造 PATH：claude 目录 + python 目录 + 系统默认
 CLAUDE_DIR="$(dirname "$CLAUDE" 2>/dev/null || echo "/usr/local/bin")"
 PYTHON_DIR="$(dirname "$PYTHON")"
-WATCHER_PATH="$PYTHON_DIR/python3"  # 用绝对路径的 python，避免 launchd 用错版本
+LOG_PATH="$HOME/Library/Logs/agora/watcher.log"   # 日志放这里，不放仓库——仓库若在 Documents 下会被 TCC 挡住 launchd 打开
+LAUNCH_SH="$ROOT/scripts/watcher-launch.sh"
 
+# plist 用 /bin/bash 调 watcher-launch.sh（不直接调 python）：
+#   1. 含空格路径 + 直接 python 在某些 macOS 触发 EX_CONFIG
+#   2. 仓库在 Documents 下时，launchd 主进程打不开 Documents 里的日志 → 78
+#      用 bash + 授权 /bin/bash 完全磁盘访问解决
+#   3. 日志放 ~/Library/Logs/agora/（无 TCC）
 cat > "$PLIST" <<EOF
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-    <key>Label</key>
-    <string>${LABEL}</string>
+    <key>Label</key><string>${LABEL}</string>
     <key>ProgramArguments</key>
     <array>
-        <string>${WATCHER_PATH}</string>
-        <string>${ROOT}/scripts/watcher.py</string>
-        <string>--interval</string>
-        <string>60</string>
+        <string>/bin/bash</string>
+        <string>${LAUNCH_SH}</string>
     </array>
-    <key>WorkingDirectory</key>
-    <string>${ROOT}</string>
     <key>EnvironmentVariables</key>
     <dict>
-        <key>PATH</key>
-        <string>${CLAUDE_DIR}:${PYTHON_DIR}:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin</string>
-        <key>HOME</key>
-        <string>${HOME}</string>
+        <key>PATH</key><string>${CLAUDE_DIR}:${PYTHON_DIR}:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin</string>
+        <key>HOME</key><string>${HOME}</string>
+        <key>PYTHON</key><string>${PYTHON}</string>
     </dict>
     <key>KeepAlive</key>
-    <dict>
-        <key>SuccessfulExit</key>
-        <false/>
-    </dict>
-    <key>ThrottleInterval</key>
-    <integer>10</integer>
-    <key>StandardOutPath</key>
-    <string>${ROOT}/content/_inbox/watcher.log</string>
-    <key>StandardErrorPath</key>
-    <string>${ROOT}/content/_inbox/watcher.log</string>
-    <key>RunAtLoad</key>
-    <true/>
+    <dict><key>SuccessfulExit</key><false/></dict>
+    <key>ThrottleInterval</key><integer>10</integer>
+    <key>StandardOutPath</key><string>${LOG_PATH}</string>
+    <key>StandardErrorPath</key><string>${LOG_PATH}</string>
+    <key>RunAtLoad</key><true/>
 </dict>
 </plist>
 EOF
 ok "生成 $PLIST"
+echo "  日志：$LOG_PATH"
 
 # ─── 6. 卸载旧实例（如有）再 load ───
 step "加载 watcher"
-if launchctl list "$LABEL" &>/dev/null; then
-  launchctl unload "$PLIST" 2>/dev/null || true
-  echo "  已先卸载旧实例"
-fi
-if launchctl load "$PLIST" 2>/dev/null; then
+launchctl bootout "gui/$(id -u)/$LABEL" 2>/dev/null || true
+sleep 1
+if launchctl bootstrap "gui/$(id -u)" "$PLIST" 2>/dev/null; then
   ok "watcher 已加载（开机自启、崩溃自重启）"
 else
-  # 某些 macOS 版本要用 bootstrap
-  if launchctl bootstrap "gui/$(id -u)" "$PLIST" 2>/dev/null; then
-    ok "watcher 已加载（bootstrap 方式）"
-  else
-    err "launchctl load 失败。可能是 macOS 授权被拒。请看系统弹窗点'允许'，或手动跑："
-    echo "  launchctl load \"$PLIST\""
-    exit 1
-  fi
+  err "launchctl bootstrap 失败。手动跑：launchctl bootstrap gui/$(id -u) \"$PLIST\""
+  exit 1
 fi
 
 # ─── 7. 自检 ───
@@ -180,18 +167,24 @@ step "自检（约 10 秒）"
 sleep 3
 
 # watcher 进程在跑？
-if launchctl list "$LABEL" &>/dev/null; then
+STATE="$(launchctl print "gui/$(id -u)/$LABEL" 2>/dev/null | grep -E "^ *state" | head -1)"
+EXIT_CODE="$(launchctl print "gui/$(id -u)/$LABEL" 2>/dev/null | grep -E "last exit code" | head -1)"
+if echo "$STATE" | grep -q "running"; then
   ok "watcher 进程在运行"
 else
-  warn "watcher 进程未在列表里（可能刚启动还在 ThrottleInterval 内，10 秒后再看）"
+  warn "watcher 未在 running。状态：$STATE ；$EXIT_CODE"
+  if echo "$EXIT_CODE" | grep -q "78"; then
+    echo "  ${RED}exit 78 = launchd 打不开日志/工作目录（TCC 保护）${NC}"
+    echo "  修复：系统设置 → 隐私与安全性 → 完全磁盘访问 → 加 /bin/bash（Cmd+Shift+G 输 /bin/ 选 bash）"
+    echo "  然后重跑本脚本。"
+  fi
 fi
 
-# watcher.log 有新输出？
 sleep 3
-if [[ -f "$ROOT/content/_inbox/watcher.log" ]]; then
-  LAST=$(tail -1 "$ROOT/content/_inbox/watcher.log" 2>/dev/null || echo "")
+if [[ -f "$LOG_PATH" ]]; then
+  LAST=$(tail -1 "$LOG_PATH" 2>/dev/null || echo "")
   if [[ -n "$LAST" ]]; then
-    ok "watcher 日志正常，最后一条:"
+    ok "watcher 日志正常："
     echo "    $LAST"
   fi
 fi
@@ -210,7 +203,7 @@ except Exception:
 " 2>/dev/null; then
     ok "claude headless 可用，自动环节就绪"
   else
-    warn "claude headless 探测失败。可能是登录态过期（跑 'claude' 进交互模式重新登录）。watcher 仍会跑，但自动环节会失败。"
+    warn "claude headless 探测失败。watcher 仍会跑，但自动环节（research/大纲/改写）会失败。"
   fi
 fi
 
@@ -220,15 +213,20 @@ echo "${GREEN}══════════════════════
 echo "${GREEN}  安装完成${NC}"
 echo "${GREEN}════════════════════════════════════════════${NC}"
 echo ""
-echo "现在 watcher 在后台每 60 秒扫一次。用法："
-echo "  1. 打开 Obsidian → content/Home.md（首页，开机自动打开）"
-echo "  2. review 选题 → 改 frontmatter 的 status 为下一站（见 Home 页速查）→ 保存"
-echo "  3. 60 秒内 watcher 检测到 status 变化，自动推进，Mac 弹通知"
+if echo "$EXIT_CODE" | grep -q "78"; then
+  echo "${RED}⚠️ watcher 因 TCC 保护起不来。必做这一步：${NC}"
+  echo "  系统设置 → 隐私与安全性 → 完全磁盘访问 → + → Cmd+Shift+G 输 /bin/ → 选 bash"
+  echo "  然后重跑：bash \"$ROOT/scripts/setup.sh\""
+  echo ""
+else
+  echo "watcher 在后台每 60 秒扫一次。用法："
+  echo "  1. Obsidian → content/Home.md（首页，开机自动打开）"
+  echo "  2. review 选题 → 改 frontmatter 的 status → 保存"
+  echo "  3. 60 秒内 watcher 自动推进，Mac 弹通知"
+fi
 echo ""
 echo "常用命令："
-echo "  看日志:     tail -f \"$ROOT/content/_inbox/watcher.log\""
-echo "  看状态:     launchctl list | grep agora"
+echo "  看日志:     tail -f \"$LOG_PATH\""
+echo "  看状态:     launchctl print gui/$(id -u)/$LABEL | grep state"
 echo "  手动扫一次: $PYTHON \"$ROOT/scripts/watcher.py\" --once"
 echo "  卸载:       bash \"$ROOT/scripts/setup.sh\" --uninstall"
-echo ""
-echo "首次使用建议：先在工作台页加个测试 decision 验证全链路（参考 docs/Obsidian工作台自动化.md）。"
