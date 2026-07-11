@@ -48,15 +48,22 @@ STATE_PATH = INBOX_ROOT / ".watcher-state.json"
 # auto: 跑 run_*.py；notify: 只通知；archive: 归档
 # 触发还依赖文件名（idea.md / proposal.md / drafts/*.md）
 TRANSITIONS = {
-    # (file_pattern, new_status) → action
+    # (file_pattern, new_status) → action。file_pattern = idea/research/proposal/outlines/draft
     ("idea", "research"): ("auto", "run_research.py"),
+    ("idea", "research_done"): ("auto", "run_proposal.py"),   # research 完自动出 proposal 草稿
     ("proposal", "confirmed"): ("auto", "run_outline.py"),
     ("draft", "review"): ("auto", "run_rewrite.py"),
 }
+# needs_revision：带批注打回，重跑对应环节（按文件类型决定 run_*.py）
+REVISION_RUNNERS = {
+    "research": "run_research.py",
+    "proposal": "run_proposal.py",
+    "outlines": "run_outline.py",
+    "draft": "run_rewrite.py",
+}
 # 这些 status 变化值得通知你（判断环节，等你在场）
 NOTIFY_STATUSES = {
-    "research_done": "research 完成，该出 proposal（策略判断，在对话推进）",
-    "proposed": "proposal 已生成，请 review 核心论点",
+    "proposed": "proposal 草稿已生成，请 review 核心论点（通过改 confirmed，要改写批注后改 needs_revision）",
     "outlines_ready": "3 版大纲已生成，请选 1 版（在对话里）",
     "drafting": "大纲已选定，该写正文（创作，留你）",
     "scheduled": "已就绪待发布（发布确认留你）",
@@ -194,6 +201,19 @@ def handle_transition(path: Path, pattern: str, new_status: str, old_status: str
         notify("Agora · 选题已归档", f"{slug} → archived")
         return
 
+    # needs_revision：带批注打回，重跑对应环节
+    if new_status == "needs_revision":
+        runner = REVISION_RUNNERS.get(pattern)
+        if runner:
+            log(f"  → 带批注重跑 {runner}（pattern={pattern}）")
+            # run_proposal / run_research 等会自动检测文件里的批注
+            run_auto(slug, runner)
+        else:
+            msg = f"{slug}/{pattern} 不支持批注循环（{pattern} 不在 REVISION_RUNNERS）"
+            log(f"  ⚠️ {msg}")
+            notify("Agora · 批注循环不支持", msg)
+        return
+
     # 自动动作
     action = TRANSITIONS.get((pattern, new_status))
     if action:
@@ -221,7 +241,17 @@ def scan_once(state: dict[str, str]) -> dict[str, str]:
         key = file_key(path)
         current_keys.add(key)
         old = state.get(key)
-        # 首次见到，或 status 没变 → 不触发
+        # needs_revision 是 sticky 待办状态：不管首次还是未变化，都要处理（用户设它 = 求处理）
+        # 处理后会改回 proposed 等状态，那时快照更新，下次不再触发
+        if status == "needs_revision":
+            slug = path.parent.parent.name if path.parent.name in ("drafts", "published") else path.parent.name
+            try:
+                handle_transition(path, pattern, status, old or "(首次)", slug)
+            except Exception as exc:
+                log(f"  ✗ 处理 {key} 出错：{exc}")
+            state[key] = status  # 保持 needs_revision（处理失败时）；成功时 run_*.py 会改 status，下次扫描更新
+            continue
+        # 其他状态：首次见到，或 status 没变 → 不触发
         if old is None:
             state[key] = status  # 记下，下次变化才触发
             continue

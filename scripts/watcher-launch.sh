@@ -25,5 +25,22 @@ if [[ -z "$PYTHON" ]]; then
   exit 1
 fi
 
+# 注入 .env 里的 ANTHROPIC_* 变量（claude -p 在 launchd 沙箱里读不到登录态，
+# 用 API key + 自定义 base URL 走兼容端点如智谱 BigModel）。只导出 ANTHROPIC_ 开头的。
+ENV_FILE="$ROOT/.env"
+if [[ -f "$ENV_FILE" ]]; then
+  while IFS='=' read -r key value; do
+    # 跳过注释/空行；只导出 ANTHROPIC_ 开头
+    [[ "$key" =~ ^[[:space:]]*# ]] && continue
+    [[ -z "$key" ]] && continue
+    if [[ "$key" == ANTHROPIC_* ]]; then
+      # 去掉值两端引号
+      value="${value#\"}"; value="${value%\"}"
+      value="${value#\'}"; value="${value%\'}"
+      export "$key=$value"
+    fi
+  done < "$ENV_FILE"
+fi
+
 # -u 看实时日志（无缓冲），launchd 会捕获 stdout/stderr 到 ~/Library/Logs/agora/
 exec "$PYTHON" -u "$ROOT/scripts/watcher.py" --interval 60

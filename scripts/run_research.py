@@ -41,7 +41,7 @@ def build_prompt(slug: str) -> str:
 - **只动 `content/{slug}/` 下的文件**。不要碰其他 slug、不要碰 brain/、不要碰 scripts/。
 - **只做模块 1（赛道总览）+ 模块 2（竞品内容盘点，至少 5-8 条）**。
 - **不要做模块 3-6**（差异化切入点、爆款策略等是 proposal 阶段，留人）。
-- 不要修改 idea.md 的标题、栏目、tags。**只把 idea.md 的 status 改为 `research`**。
+- 不要修改 idea.md 的标题、栏目、tags。**把 idea.md 的 status 改为 `research_done`**（research 完成，会触发自动出 proposal）。
 
 ## 产出
 1. 创建 `content/{slug}/research.md`，包含 frontmatter（slug/title/column/created/related_idea/status）+ 模块 1 + 模块 2。
@@ -99,9 +99,9 @@ def validate(slug: str) -> tuple[bool, list[str]]:
         idea_text = idea_path.read_text(encoding="utf-8")
         m = re.search(r"^status:\s*(\w+)", idea_text, re.MULTILINE)
         # research 阶段及其后续状态都算"已处理过 research"
-        research_ok_statuses = {"research", "research_done", "proposed", "confirmed", "drafting", "review"}
+        research_ok_statuses = {"research_done", "proposed", "confirmed", "drafting", "review"}
         if m and m.group(1) not in research_ok_statuses:
-            problems.append(f"idea.md status 仍停在 {m.group(1)}（应至少推进到 research）")
+            problems.append(f"idea.md status 仍停在 {m.group(1)}（应推进到 research_done）")
 
     return (not problems), problems
 
