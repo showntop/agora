@@ -1,0 +1,148 @@
+# Agora 选题自动化配置
+# 被 scripts/agora.py discover 读取。
+# 详细设计见 docs/选题自动化.md。改动后下次 cron 抓取生效。
+
+# ──────────────────────────────────────────────────────────
+# 源 1：Hacker News（Algolia API，免 key）
+# 关键字分三组，对应你"一人公司 + AI Agent"的双定位
+# ──────────────────────────────────────────────────────────
+hackernews:
+  enabled: true
+  base_url: "https://hn.algolia.com/api/v1/search"
+  min_points: 50           # 只收 50 分以上的故事，过滤噪音
+  hits_per_query: 20
+  dedup_lookback_days: 3   # 热榜故事会在首页挂几天，窗口太长会把它们全杀光
+  keywords:
+    tech:                  # 技术向
+      - "AI agent"
+      - "LLM"
+      - "RAG"
+      - "MCP"
+      - "prompt"
+      - "dev tool"
+    business:              # 商业/创业向（一人公司核心）
+      - "indie hacker"
+      - "solopreneur"
+      - "one person business"
+      - "micro saas"
+      - "product launch"
+      - "pricing"
+      - "bootstrapped"
+    product:               # 产品/设计向
+      - "product design"
+      - "product market fit"
+      - "go to market"
+      - "user research"
+
+# ──────────────────────────────────────────────────────────
+# 源 2：GitHub（你的工作面，需 token）
+# 匿名配额 60/h 在共享出口 IP 上会打满，必须用 PAT
+# ──────────────────────────────────────────────────────────
+github:
+  enabled: true
+  username: "showntop"
+  token_env: "GITHUB_TOKEN"   # 从 .env 读，token 不入 git
+  events_per_page: 30
+  repos_per_page: 20
+  dedup_lookback_days: 14  # 低频源，记得久一点，避免同一仓库活动反复进池
+  # 只关心这些 event 类型（其它如 WatchEvent 噪音太大，忽略）
+  interesting_events:
+    - PushEvent
+    - ReleaseEvent
+    - CreateEvent
+    - PublicEvent
+    - ForkEvent
+
+# ──────────────────────────────────────────────────────────
+# 源 3：RSS（feedparser 统一解析）
+# status: verified=已实测可拉，pending=待 discover --verify 实测
+# 404/超时的会在 _inbox/feed-health.md 记录并被剔除
+# ──────────────────────────────────────────────────────────
+rss:
+  enabled: true
+  dedup_lookback_days: 3   # 和 HN 同理，热文/RSS 顶部会持续出现
+  feeds:
+    # --- AI 官方 ---
+    - name: "OpenAI News"
+      url: "https://openai.com/news/rss.xml"
+      group: "AI 官方"
+      status: verified
+    # Anthropic 无官方 RSS，社区 feed 也挂；暂用 HN/OpenAI 里 Claude 相关讨论替代。
+    # 若日后出现可靠社区 feed，加回这里。
+    # --- AI 个人 ---
+    - name: "Simon Willison"
+      url: "https://simonwillison.net/atom/everything/"
+      group: "AI 个人"
+      status: verified
+    # --- AI 聚合 ---
+    - name: "Hugging Face Blog"
+      url: "https://huggingface.co/blog/feed.xml"
+      group: "AI 聚合"
+      status: verified
+    - name: "HN 精选 (hnrss.org frontpage)"
+      url: "https://hnrss.org/frontpage"
+      group: "AI 聚合"
+      status: verified
+    - name: "HN 精选 (points>100)"
+      url: "https://hnrss.org/frontpage?points=100"
+      group: "AI 聚合"
+      status: verified
+    # --- 一人公司 ---
+    # Indie Hackers ihrss.io 已挂，移除。用 HN 的 indie hacker 关键字 + r/Entrepreneur 替代。
+    - name: "r/Entrepreneur"
+      url: "https://www.reddit.com/r/Entrepreneur/new/.rss"
+      group: "一人公司"
+      status: verified
+    # --- Reddit (.new.rss 比 .hot.rss 稳定) ---
+    - name: "r/MachineLearning"
+      url: "https://www.reddit.com/r/MachineLearning/new/.rss"
+      group: "Reddit"
+      status: verified
+    - name: "r/LocalLLaMA"
+      url: "https://www.reddit.com/r/LocalLLaMA/new/.rss"
+      group: "Reddit"
+      status: verified
+    - name: "r/SaaS"
+      url: "https://www.reddit.com/r/SaaS/new/.rss"
+      group: "Reddit"
+      status: verified
+
+# ──────────────────────────────────────────────────────────
+# 源 4：本地（零网络）
+# 复用 agora.py 已有的 collect_numeric_metric + leads/ 读取
+# ──────────────────────────────────────────────────────────
+local:
+  enabled: true
+  # 历史高表现选题：published/ 下 metrics 高于阈值的，作为"同类再做"信号
+  high_performance_thresholds:
+    min_views: 500
+    min_likes: 20
+  # 线索 needs：leads/contacts/ 下未被任何已发文章覆盖的真实用户问题
+  collect_uncovered_needs: true
+
+# ──────────────────────────────────────────────────────────
+# 打分权重（heat_score 公式，详见 brain/pipeline/guides/topic-scoring.md）
+# ──────────────────────────────────────────────────────────
+scoring:
+  weights:
+    source_priority: 0.30
+    your_match: 0.25
+    market_heat: 0.20
+    differentiation: 0.15
+    lead_proximity: 0.10
+  # 源优先级（1=最低，5=最高），归一到 0-1 时除以 5
+  source_priority_map:
+    local_leads: 5        # 离成交最近
+    github_activity: 4    # 差异化最强
+    local_history: 3      # 已被验证
+    hackernews: 2         # 热度基线
+    rss: 1                # 广度补充
+
+# ──────────────────────────────────────────────────────────
+# 晋升契约
+# ──────────────────────────────────────────────────────────
+promotion:
+  default_platform: "wechat"
+  target_date_offset_days: 7     # +7 天 = 排到下周一，对齐"每周一发公众号"
+  default_status: "ideas"
+  dedup_lookback_days: 14        # 去重窗口：和近 14 天信号比

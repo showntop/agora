@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kimi K3 到底多能打？5 个实测给你说法 — 小红书卡片</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    background: #e8e0d0;
+    font-family: "Noto Sans SC", -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+    display: flex; flex-direction: column; align-items: center; gap: 32px; padding: 32px;
+  }
+
+  /* ── 卡片容器 ── */
+  .card {
+    width: 1080px; height: 1440px;
+    border-radius: 24px; overflow: hidden; position: relative;
+    display: flex; flex-direction: column;
+    box-shadow: 0 8px 32px rgba(60, 40, 20, 0.12);
+  }
+  .accent-bar { height: 8px; background: #b4643c; flex-shrink: 0; }
+  .card-inner {
+    flex: 1; padding: 88px 96px 40px;
+    display: flex; flex-direction: column; overflow: hidden;
+    position: relative; z-index: 1;
+  }
+
+  /* ── 卡片类型：杂志极简，纯米白底统一调性，靠排版 + 克制亮点区分（不渐变/不花哨）── */
+  .card-cover { background: #f7f3ec; color: #3d2e1f; }
+  .card-content { background: #f7f3ec; color: #3d2e1f; }
+  .card-list { background: #f7f3ec; color: #3d2e1f; }
+  .card-quote { background: #f7f3ec; color: #3d2e1f; }
+  .card-quote::before { content:"\201C"; position:absolute; top:40px; left:56px; font-size:300px; line-height:1; color:#b4643c; opacity:0.08; font-family:Georgia,serif; }
+  .card-cta { background: #f7f3ec; color: #3d2e1f; }
+
+  /* ── 顶部标签 ── */
+  .card-tag {
+    display: inline-block; font-size: 22px; font-weight: 600;
+    padding: 6px 20px; border-radius: 20px;
+    background: #b4643c; color: #f5efe0;
+    margin-bottom: 36px; align-self: flex-start; letter-spacing: 2px;
+  }
+
+  /* ── 封面标题（占 30-40% 面积） ── */
+  .cover-title {
+    font-family: Georgia, "Songti SC", "Noto Serif SC", serif;
+    font-size: 86px; font-weight: 700; line-height: 1.22;
+    margin-bottom: 56px; color: #2c2419;
+    letter-spacing: 1px;
+  }
+
+  /* ── 卡片标题 ── */
+  .card-title {
+    font-size: 44px; font-weight: 800; line-height: 1.35;
+    margin-bottom: 36px; color: #b4643c;
+    letter-spacing: 1px;
+  }
+
+  /* ── 正文 ── */
+  .card-body { flex: 1; overflow: hidden; }
+  .card-body p {
+    font-size: 32px; line-height: 2.0; margin-bottom: 24px;
+  }
+
+  /* ── 加粗高亮 ── */
+  .card-body mark {
+    background: rgba(180,100,60,0.10); color: #b4643c;
+    padding: 2px 8px; border-radius: 6px; font-weight: 700;
+  }
+
+  /* ── 序号列表 ── */
+  .card-body ul.card-list { list-style: none; margin-bottom: 24px; }
+  .card-body ul.card-list li {
+    font-size: 32px; line-height: 1.9; padding-left: 56px;
+    position: relative; margin-bottom: 20px;
+  }
+  .card-body ul.card-list li .list-num {
+    position: absolute; left: 0; top: 6px;
+    width: 40px; height: 40px; border-radius: 50%;
+    background: #b4643c; color: #f5efe0;
+    font-size: 22px; font-weight: 700;
+    display: flex; align-items: center; justify-content: center;
+  }
+
+  /* ── 引用块（金句） ── */
+  .card-body blockquote.card-quote {
+    background: rgba(180,100,60,0.10); border-left: 6px solid #b4643c;
+    border-radius: 0 16px 16px 0; padding: 24px 28px;
+    margin: 28px 0; font-size: 30px; font-weight: 700;
+    line-height: 1.7; color: #b4643c;
+  }
+  .card-body blockquote.card-quote p { margin-bottom: 8px; }
+
+  /* ── ✅❌⚠️ 提示框 ── */
+  .card-body .tip-box {
+    border-radius: 12px; padding: 16px 24px; margin-bottom: 16px;
+    font-size: 30px; line-height: 1.7; font-weight: 600;
+  }
+  .card-body .tip-ok { background: rgba(106,142,96,0.12); border-left: 5px solid #6a8e60; }
+  .card-body .tip-err { background: rgba(196,120,120,0.12); border-left: 5px solid #c47878; }
+  .card-body .tip-warn { background: rgba(200,160,60,0.12); border-left: 5px solid #c8a03c; }
+
+  /* ── 代码块 ── */
+  .card-body pre.code-block {
+    background: #1e1810; color: #e8dcc8;
+    border-radius: 12px; padding: 28px 24px;
+    font-size: 24px; line-height: 1.7;
+    overflow-x: hidden; white-space: pre-wrap;
+    font-family: "SF Mono", "Fira Code", "Courier New", monospace;
+    margin-bottom: 24px;
+  }
+  .card-body code.inline-code {
+    background: rgba(180,100,60,0.10); padding: 4px 10px; border-radius: 6px;
+    font-size: 28px; font-family: "SF Mono", "Fira Code", "Courier New", monospace;
+    color: #b4643c;
+  }
+
+  /* ── 标签行 ── */
+  .tags-row { margin-top: auto; padding-top: 28px; display: flex; flex-wrap: wrap; gap: 12px; }
+  .xhs-tag { font-size: 24px; color: #9a8770; }
+
+  /* ── 底部 ── */
+  .card-footer {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 20px 96px 28px; flex-shrink: 0;
+  }
+  .page-num { font-size: 20px; color: #9a8770; opacity: 0.5; letter-spacing: 2px; }
+  .brand { font-size: 20px; font-weight: 700; color: #b4643c; opacity: 0.4; letter-spacing: 3px; }
+
+  /* 深色覆盖已移除（cover 改浅色杂志极简风，不再有深色卡）*/
+</style>
+</head>
+<body>
+
+    <div class="card card-cover card-1">
+      <div class="accent-bar"></div>
+      <div class="card-inner">
+        <div class="card-tag">测评对比</div>
+        <h1 class="cover-title">没看跑分，直接上了 5 个任务</h1>
+        <div class="card-body"><p>Kimi K3 最近火成这样，跑分榜我看不太懂。</p>
+<p>干脆自己设计了 5 个任务去实测，又拉了 GPT 同题对照。</p>
+<p>测之前声势这么大，我期待挺高。结果……能用，但没到惊艳的程度。</p>
+<p>到底多能打，往下看👇</p></div>
+        
+      </div>
+      
+    <div class="card-footer">
+      <span class="page-num">1 / 5</span>
+      <span class="brand">Agora</span>
+    </div>
+    </div>
+
+    <div class="card card-content card-2">
+      <div class="accent-bar"></div>
+      <div class="card-inner">
+        <div class="card-tag">1 / 5</div>
+        
+        <div class="card-body"><p># 干得好的：基本功是真扎实</p>
+<p>让它规划一场 30 人、8000 块的线下沙龙——预算 8 项正好凑满 8000 没算错，六个模块全覆盖，还主动加了嘉宾缺席的应急预案，甚至按 75% 到场率放 38 张票保 30 人实到。</p>
+<p>这种细节说明它不是套模板。</p>
+<p>让它吐纯 JSON、每个爱好不超过 4 个字，它也老老实实拆成两项，不夹一句废话。</p>
+<p>做 Agent 底座要的底子，它接得住 ✅</p></div>
+        
+      </div>
+      
+    <div class="card-footer">
+      <span class="page-num">2 / 5</span>
+      <span class="brand">Agora</span>
+    </div>
+    </div>
+
+    <div class="card card-content card-3">
+      <div class="accent-bar"></div>
+      <div class="card-inner">
+        <div class="card-tag">2 / 5</div>
+        
+        <div class="card-body"><p># 干不好的：和顶级模型一比就显形</p>
+<p>把 GPT 的同题答案放旁边一比——</p>
+<p>GPT 预算做到 7950 更贴线，列了 12 项应急预案（K3 只点到嘉宾缺席），还给了预算红线、分钟级流程表、人员分工。K3 给的是「能用」，GPT 给的是「工程级」。</p>
+<p>写代码找 bug 也一样：能改对，但漏了「可变类型能不能当字典 key」这种更深的坑。</p>
+<p>能用，但没那么细 ⚠️</p></div>
+        
+      </div>
+      
+    <div class="card-footer">
+      <span class="page-num">3 / 5</span>
+      <span class="brand">Agora</span>
+    </div>
+    </div>
+
+    <div class="card card-content card-4">
+      <div class="accent-bar"></div>
+      <div class="card-inner">
+        <div class="card-tag">3 / 5</div>
+        
+        <div class="card-body"><p># 最意外：它会主动查证，不是瞎蒙</p>
+<p>我故意问它两个不存在的东西（虚构的图灵奖得主、虚构的协议），它都识别出来了。</p>
+<p>仔细看过程才发现亮点——它没瞎编，也没甩一句&quot;我不知道&quot;，而是先判断&quot;这事可疑&quot;，再主动调联网搜索去核实，查到名单里没这个人，才告诉我&quot;前提不成立&quot;。</p>
+<p>这种&quot;存疑就去查&quot;的劲头，是一个负责任 agent 该有的样子 💡</p>
+<p>（前提是联网，断网就用不上了。）</p></div>
+        
+      </div>
+      
+    <div class="card-footer">
+      <span class="page-num">4 / 5</span>
+      <span class="brand">Agora</span>
+    </div>
+    </div>
+
+    <div class="card card-cta card-5">
+      <div class="accent-bar"></div>
+      <div class="card-inner">
+        <div class="card-tag">互动</div>
+        
+        <div class="card-body"><p># 怎么选 + 一个成本提醒</p>
+<div class="tip-box tip-ok">✅ 该用它做什么：结构化输出、多步推理、100 万 token 长上下文，中文场景舒服。</div>
+<div class="tip-box tip-err">❌ 别用它做什么：逼它做极致严谨的工程，或在断网环境赌它判断力。</div>
+<div class="tip-box tip-warn">⚠️ 还有成本：会员价被群友骂&quot;559 一个月抢钱&quot;，跟 GLM5.2 比性价比也说不上占优。</div>
+<p>认清这道分界线，比纠结它排第几有用 📌</p>
+<p>👉 更多模型实测在公众号「agora」，想看哪个模型评论区告诉我～</p></div>
+        
+      </div>
+      
+    <div class="card-footer">
+      <span class="page-num">5 / 5</span>
+      <span class="brand">Agora</span>
+    </div>
+    </div>
+</body>
+</html>

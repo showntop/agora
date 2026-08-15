@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>判断 AI native 的 4 件事，第 1 件最关键 — 小红书卡片</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    background: #e8e0d0;
+    font-family: "Noto Sans SC", -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+    display: flex; flex-direction: column; align-items: center; gap: 32px; padding: 32px;
+  }
+
+  /* ── 卡片容器 ── */
+  .card {
+    width: 1080px; height: 1440px;
+    border-radius: 24px; overflow: hidden; position: relative;
+    display: flex; flex-direction: column;
+    box-shadow: 0 8px 32px rgba(60, 40, 20, 0.12);
+  }
+  .accent-bar { height: 8px; background: #b4643c; flex-shrink: 0; }
+  .card-inner {
+    flex: 1; padding: 88px 96px 40px;
+    display: flex; flex-direction: column; overflow: hidden;
+    position: relative; z-index: 1;
+  }
+
+  /* ── 卡片类型：杂志极简，纯米白底统一调性，靠排版 + 克制亮点区分（不渐变/不花哨）── */
+  .card-cover { background: #f7f3ec; color: #3d2e1f; }
+  .card-content { background: #f7f3ec; color: #3d2e1f; }
+  .card-list { background: #f7f3ec; color: #3d2e1f; }
+  .card-quote { background: #f7f3ec; color: #3d2e1f; }
+  .card-quote::before { content:"\201C"; position:absolute; top:40px; left:56px; font-size:300px; line-height:1; color:#b4643c; opacity:0.08; font-family:Georgia,serif; }
+  .card-cta { background: #f7f3ec; color: #3d2e1f; }
+
+  /* ── 顶部标签 ── */
+  .card-tag {
+    display: inline-block; font-size: 22px; font-weight: 600;
+    padding: 6px 20px; border-radius: 20px;
+    background: #b4643c; color: #f5efe0;
+    margin-bottom: 36px; align-self: flex-start; letter-spacing: 2px;
+  }
+
+  /* ── 封面标题（占 30-40% 面积） ── */
+  .cover-title {
+    font-family: Georgia, "Songti SC", "Noto Serif SC", serif;
+    font-size: 86px; font-weight: 700; line-height: 1.22;
+    margin-bottom: 56px; color: #2c2419;
+    letter-spacing: 1px;
+  }
+
+  /* ── 卡片标题 ── */
+  .card-title {
+    font-size: 44px; font-weight: 800; line-height: 1.35;
+    margin-bottom: 36px; color: #b4643c;
+    letter-spacing: 1px;
+  }
+
+  /* ── 正文 ── */
+  .card-body { flex: 1; overflow: hidden; }
+  .card-body p {
+    font-size: 32px; line-height: 2.0; margin-bottom: 24px;
+  }
+
+  /* ── 加粗高亮 ── */
+  .card-body mark {
+    background: rgba(180,100,60,0.10); color: #b4643c;
+    padding: 2px 8px; border-radius: 6px; font-weight: 700;
+  }
+
+  /* ── 序号列表 ── */
+  .card-body ul.card-list { list-style: none; margin-bottom: 24px; }
+  .card-body ul.card-list li {
+    font-size: 32px; line-height: 1.9; padding-left: 56px;
+    position: relative; margin-bottom: 20px;
+  }
+  .card-body ul.card-list li .list-num {
+    position: absolute; left: 0; top: 6px;
+    width: 40px; height: 40px; border-radius: 50%;
+    background: #b4643c; color: #f5efe0;
+    font-size: 22px; font-weight: 700;
+    display: flex; align-items: center; justify-content: center;
+  }
+
+  /* ── 引用块（金句） ── */
+  .card-body blockquote.card-quote {
+    background: rgba(180,100,60,0.10); border-left: 6px solid #b4643c;
+    border-radius: 0 16px 16px 0; padding: 24px 28px;
+    margin: 28px 0; font-size: 30px; font-weight: 700;
+    line-height: 1.7; color: #b4643c;
+  }
+  .card-body blockquote.card-quote p { margin-bottom: 8px; }
+
+  /* ── ✅❌⚠️ 提示框 ── */
+  .card-body .tip-box {
+    border-radius: 12px; padding: 16px 24px; margin-bottom: 16px;
+    font-size: 30px; line-height: 1.7; font-weight: 600;
+  }
+  .card-body .tip-ok { background: rgba(106,142,96,0.12); border-left: 5px solid #6a8e60; }
+  .card-body .tip-err { background: rgba(196,120,120,0.12); border-left: 5px solid #c47878; }
+  .card-body .tip-warn { background: rgba(200,160,60,0.12); border-left: 5px solid #c8a03c; }
+
+  /* ── 代码块 ── */
+  .card-body pre.code-block {
+    background: #1e1810; color: #e8dcc8;
+    border-radius: 12px; padding: 28px 24px;
+    font-size: 24px; line-height: 1.7;
+    overflow-x: hidden; white-space: pre-wrap;
+    font-family: "SF Mono", "Fira Code", "Courier New", monospace;
+    margin-bottom: 24px;
+  }
+  .card-body code.inline-code {
+    background: rgba(180,100,60,0.10); padding: 4px 10px; border-radius: 6px;
+    font-size: 28px; font-family: "SF Mono", "Fira Code", "Courier New", monospace;
+    color: #b4643c;
+  }
+
+  /* ── 标签行 ── */
+  .tags-row { margin-top: auto; padding-top: 28px; display: flex; flex-wrap: wrap; gap: 12px; }
+  .xhs-tag { font-size: 24px; color: #9a8770; }
+
+  /* ── 底部 ── */
+  .card-footer {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 20px 96px 28px; flex-shrink: 0;
+  }
+  .page-num { font-size: 20px; color: #9a8770; opacity: 0.5; letter-spacing: 2px; }
+  .brand { font-size: 20px; font-weight: 700; color: #b4643c; opacity: 0.4; letter-spacing: 3px; }
+
+  /* 深色覆盖已移除（cover 改浅色杂志极简风，不再有深色卡）*/
+</style>
+</head>
+<body>
+
+    <div class="card card-cover card-1">
+      <div class="accent-bar"></div>
+      <div class="card-inner">
+        <div class="card-tag">突破常识</div>
+        <h1 class="cover-title">判断 AI native 的 4 件事，第 1 件最关键</h1>
+        <div class="card-body"><p>看一个 AI 产品强不强，你先看什么？</p>
+<p>界面酷不酷？功能多不多？接入了几种 Agent？</p>
+<p>我以前也这么看 👀</p>
+<p>直到把一款 AI 办公产品用进了真实工作，才发现这个标准全错了。</p></div>
+        
+      </div>
+      
+    <div class="card-footer">
+      <span class="page-num">1 / 6</span>
+      <span class="brand">Agora</span>
+    </div>
+    </div>
+
+    <div class="card card-content card-2">
+      <div class="accent-bar"></div>
+      <div class="card-inner">
+        <div class="card-tag">1 / 6</div>
+        <h2 class="card-title">真正该看的就一件事</h2>
+        <div class="card-body"><p><mark>任务状态由谁维持。</mark></p>
+<p>为什么做这件事、进行到哪一步、下一步是什么、出问题换哪条路——</p>
+<p>这些信息存在系统里，还是全靠你脑子记？🧠</p>
+<p>全靠你记，那它的功能堆得再多，也只是一款&quot;更聪明的软件&quot;。</p></div>
+        
+      </div>
+      
+    <div class="card-footer">
+      <span class="page-num">2 / 6</span>
+      <span class="brand">Agora</span>
+    </div>
+    </div>
+
+    <div class="card card-content card-3">
+      <div class="accent-bar"></div>
+      <div class="card-inner">
+        <div class="card-tag">2 / 6</div>
+        <h2 class="card-title">入口越多，活越回到我手上</h2>
+        <div class="card-body"><p>说说我用的那款产品。专家、技能、插件、连接器，入口越来越多。</p>
+<p>产品能做的事显然更多了 💪</p>
+<p>可我每次开任务前都在犹豫：直接说需求，还是先选个专家？要不要挂载技能？选错了会不会限制它？</p>
+<p><mark>产品承担的能力增加了，我承担的编排也增加了。</mark></p></div>
+        
+      </div>
+      
+    <div class="card-footer">
+      <span class="page-num">3 / 6</span>
+      <span class="brand">Agora</span>
+    </div>
+    </div>
+
+    <div class="card card-content card-4">
+      <div class="accent-bar"></div>
+      <div class="card-inner">
+        <div class="card-tag">3 / 6</div>
+        <h2 class="card-title">4 件事判断真假 native</h2>
+        <div class="card-body"><p><mark>① 谁在记住任务状态</mark>（最关键：任务离开你还能不能推进）</p>
+<p>② 谁在决定下一步</p>
+<p>③ 谁在处理异常</p>
+<p>④ 谁负责证明结果可信 ✅</p>
+<p>四件事如果还是你在干，界面再像对话，也只是更聪明的软件。</p></div>
+        
+      </div>
+      
+    <div class="card-footer">
+      <span class="page-num">4 / 6</span>
+      <span class="brand">Agora</span>
+    </div>
+    </div>
+
+    <div class="card card-content card-5">
+      <div class="accent-bar"></div>
+      <div class="card-inner">
+        <div class="card-tag">4 / 6</div>
+        <h2 class="card-title">界面没错，看责任怎么分</h2>
+        <div class="card-body"><p>别急着骂产品界面多。</p>
+<p>要求你选工具、排步骤的界面 = 操作地图，干活的主语还是你 🗺️</p>
+<p>帮你看进度、核证据、批关键动作的界面 = Agent 的控制面板。</p>
+<p>一句话：<mark>AI 增强，是软件帮你完成一个动作。AI native，是系统接管一段任务。</mark></p></div>
+        
+      </div>
+      
+    <div class="card-footer">
+      <span class="page-num">5 / 6</span>
+      <span class="brand">Agora</span>
+    </div>
+    </div>
+
+    <div class="card card-cta card-6">
+      <div class="accent-bar"></div>
+      <div class="card-inner">
+        <div class="card-tag">互动</div>
+        <h2 class="card-title">你的 AI 产品，任务记在谁那</h2>
+        <div class="card-body"><p>这篇建议存着，下次评测 AI 产品时把 4 件事翻出来对照 📌</p>
+<p>你现在用的 AI 产品，4 件事里有几件还甩给你自己干？评论区点名 👇</p>
+<p>觉得有用可以关注，下篇聊：为什么 AI 产品总会长出越来越多的入口。</p></div>
+        
+      </div>
+      
+    <div class="card-footer">
+      <span class="page-num">6 / 6</span>
+      <span class="brand">Agora</span>
+    </div>
+    </div>
+</body>
+</html>
