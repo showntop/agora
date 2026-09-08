@@ -9,7 +9,7 @@
 
 用途：文首封面  
 文件名：`01-cover-who-is-responsible.png`  
-比例：16:9![[Pasted image 20260817230040.png]]
+比例：16:9
 
 ```
 LAYOUT (top → bottom):

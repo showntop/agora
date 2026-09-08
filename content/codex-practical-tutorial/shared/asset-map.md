@@ -2,13 +2,12 @@
 
 ## 决策资产：让“做什么”可讨论、可证伪
 
-- 产品简报模板；
-- 事实 / 推断 / 假设 / 未知台账；
-- 支持证据与反证卡；
-- 风险优先级与最便宜实验模板；
-- 继续、转向与停止条件；
-- MVP 范围与非目标模板；
-- 七天验证计划。
+- 决定表空白：`beginner/01-idea-to-project/assets/decision-sheet.md`
+- 决定表 · Cohunt 填写：`beginner/01-idea-to-project/assets/decision-sheet-cohunt.md`
+- 产品简报 / 原则 / 范围：`beginner/02-build-cohunt/assets/cohunt-web/docs/product/`
+- 决策记录 0001–0004：`beginner/02-build-cohunt/assets/cohunt-web/docs/decisions/`
+- 阶段一方法卡：`beginner/method.md`
+- 经验日志：`beginner/experience-log.md`
 
 这些资产共同回答：怎样让 Agent 放大执行力之前，先降低做错方向的代价。
 
@@ -17,10 +16,12 @@
 - 短版 `AGENTS.md`；
 - 数据样本约定；
 - 需求卡与证据台账 schema；
-- Cohunt 教学版可运行项目；
-- 产品与工程验收清单；
-- README、启动说明与基础测试；
-- Session 复盘模板。
+- Cohunt Web V1：`beginner/02-build-cohunt/assets/cohunt-web/`（本机可跑，公开 URL 未部署）
+- Prompt：`cohunt-web/prompts/analyze.v1.md`
+- Skill：`cohunt-web/skills/cohunt-analyze/`、`cohunt-build/`
+- CLI 教学原型（已归档）：`beginner/02-build-cohunt/assets/cohunt/`
+- 验收脚本：`cohunt-web/docs/test/acceptance.md`
+- 01–03 手记草稿：各篇 `drafts/v1.md`
 
 这些资产共同回答：怎样把一个已经界定风险的判断做成可运行、可解释、可验收的产品闭环。
 

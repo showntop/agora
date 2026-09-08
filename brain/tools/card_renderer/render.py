@@ -190,27 +190,22 @@ def md_to_html(text):
 
 # ── 卡片渲染 ──────────────────────────────────────────────────────
 
-def get_card_style(index, total, card):
-    """按卡片内容判断类型（不靠 index 位置）。返回 cover/quote/list/cta/content。
-    统一暖米赤陶体系，每类型一套渐变背景 + 装饰（见 CSS .card-{type}）。"""
-    body = card.get("body", "") or ""
-    has_quote = bool(re.search(r"^>", body, re.MULTILINE))
-    has_list = bool(re.search(r"^\d+[.)]|^[•\-]\s", body, re.MULTILINE))
+def get_card_style(index, total):
     if index == 0:
-        return "cover"
+        return {"bg": BG_WARM, "text": TEXT_DARK, "is_dark": False, "type": "cover"}
     if index == total - 1:
-        return "cta"
-    if has_quote:
-        return "quote"
-    if has_list:
-        return "list"
-    return "content"
+        return {"bg": BG_TINT, "text": TEXT_DARK, "is_dark": False, "type": "cta"}
+    if index % 3 == 0:
+        return {"bg": BG_DARK, "text": TEXT_LIGHT, "is_dark": True, "type": "content"}
+    return {"bg": BG_WARM, "text": TEXT_DARK, "is_dark": False, "type": "content"}
 
 
 def render_card(card, index, total, note_title, frontmatter):
-    card_type = get_card_style(index, total, card)
-    is_cover = card_type == "cover"
-    is_cta = card_type == "cta"
+    style = get_card_style(index, total)
+    is_cover = style["type"] == "cover"
+    is_cta = style["type"] == "cta"
+    bg = style["bg"]
+    text_color = style["text"]
 
     # 顶部标签
     if is_cover:
@@ -243,7 +238,7 @@ def render_card(card, index, total, note_title, frontmatter):
     accent_bar = '<div class="accent-bar"></div>'
 
     return f"""
-    <div class="card card-{card_type} card-{index + 1}">
+    <div class="card card-{index + 1}" style="background: {bg}; color: {text_color};">
       {accent_bar}
       <div class="card-inner">
         {tag}
@@ -284,18 +279,9 @@ def render_html(frontmatter, cards, note_title):
   }}
   .accent-bar {{ height: 8px; background: {ACCENT}; flex-shrink: 0; }}
   .card-inner {{
-    flex: 1; padding: 88px {PAD_X}px 40px;
+    flex: 1; padding: 72px {PAD_X}px 32px;
     display: flex; flex-direction: column; overflow: hidden;
-    position: relative; z-index: 1;
   }}
-
-  /* ── 卡片类型：杂志极简，纯米白底统一调性，靠排版 + 克制亮点区分（不渐变/不花哨）── */
-  .card-cover {{ background: #f7f3ec; color: {TEXT_DARK}; }}
-  .card-content {{ background: #f7f3ec; color: {TEXT_DARK}; }}
-  .card-list {{ background: #f7f3ec; color: {TEXT_DARK}; }}
-  .card-quote {{ background: #f7f3ec; color: {TEXT_DARK}; }}
-  .card-quote::before {{ content:"\\201C"; position:absolute; top:40px; left:56px; font-size:300px; line-height:1; color:{ACCENT}; opacity:0.08; font-family:Georgia,serif; }}
-  .card-cta {{ background: #f7f3ec; color: {TEXT_DARK}; }}
 
   /* ── 顶部标签 ── */
   .card-tag {{
@@ -307,10 +293,11 @@ def render_html(frontmatter, cards, note_title):
 
   /* ── 封面标题（占 30-40% 面积） ── */
   .cover-title {{
-    font-family: Georgia, "Songti SC", "Noto Serif SC", serif;
-    font-size: 86px; font-weight: 700; line-height: 1.22;
-    margin-bottom: 56px; color: #2c2419;
-    letter-spacing: 1px;
+    font-size: 72px; font-weight: 900; line-height: 1.3;
+    margin-bottom: 48px; color: {ACCENT};
+    letter-spacing: 2px;
+    padding: 24px 32px; background: {ACCENT_BG}; border-radius: 16px;
+    align-self: flex-start;
   }}
 
   /* ── 卡片标题 ── */
@@ -391,7 +378,31 @@ def render_html(frontmatter, cards, note_title):
   .page-num {{ font-size: 20px; color: {TEXT_MUTED}; opacity: 0.5; letter-spacing: 2px; }}
   .brand {{ font-size: 20px; font-weight: 700; color: {ACCENT}; opacity: 0.4; letter-spacing: 3px; }}
 
-  /* 深色覆盖已移除（cover 改浅色杂志极简风，不再有深色卡）*/
+  /* ── 深色卡覆盖 ── */
+  .card[style*="{BG_DARK}"] .card-tag {{
+    background: rgba(255,255,255,0.15); color: {TEXT_LIGHT};
+  }}
+  .card[style*="{BG_DARK}"] .cover-title,
+  .card[style*="{BG_DARK}"] .card-title {{
+    color: {ACCENT_LIGHT}; background: rgba(255,255,255,0.06);
+  }}
+  .card[style*="{BG_DARK}"] .card-body mark {{
+    background: rgba(255,255,255,0.08); color: {ACCENT_LIGHT};
+  }}
+  .card[style*="{BG_DARK}"] .card-body ul.card-list li .list-num {{
+    background: {ACCENT_LIGHT}; color: {BG_DARK};
+  }}
+  .card[style*="{BG_DARK}"] .card-body blockquote.card-quote {{
+    background: rgba(255,255,255,0.06); border-left-color: {ACCENT_LIGHT}; color: {ACCENT_LIGHT};
+  }}
+  .card[style*="{BG_DARK}"] .card-body .tip-ok {{ background: rgba(106,142,96,0.15); }}
+  .card[style*="{BG_DARK}"] .card-body .tip-err {{ background: rgba(196,120,120,0.15); }}
+  .card[style*="{BG_DARK}"] .card-body .tip-warn {{ background: rgba(200,160,60,0.15); }}
+  .card[style*="{BG_DARK}"] .card-body code.inline-code {{
+    background: rgba(255,255,255,0.08); color: {ACCENT_LIGHT};
+  }}
+  .card[style*="{BG_DARK}"] .page-num {{ color: rgba(255,255,255,0.3); }}
+  .card[style*="{BG_DARK}"] .brand {{ color: rgba(255,255,255,0.2); }}
 </style>
 </head>
 <body>

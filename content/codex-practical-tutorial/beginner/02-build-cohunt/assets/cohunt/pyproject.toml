@@ -1,0 +1,17 @@
+[project]
+name = "cohunt"
+version = "0.1.0"
+description = "教学版：想法 + 固定摘录 → 需求卡。不采集、不登录、不宣布值得做。"
+readme = "README.md"
+requires-python = ">=3.9"
+license = { text = "MIT" }
+
+[project.scripts]
+cohunt = "cohunt.cli:run"
+
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["cohunt"]

@@ -1,0 +1,71 @@
+@import "tailwindcss";
+
+:root {
+  --paper: #e7ebf1;
+  --ink: #1b2430;
+  --muted: #5b6573;
+  --line: #c5cdd6;
+  --card: #f7f8fb;
+  --fact: #1f4e5f;
+  --infer: #5c4b3a;
+  --unknown: #8a6d1b;
+  --counter: #9b2c2c;
+  --copper: #c45c26;
+  --focus: #1f4e5f;
+}
+
+@theme inline {
+  --color-paper: var(--paper);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-card: var(--card);
+  --color-fact: var(--fact);
+  --color-infer: var(--infer);
+  --color-unknown: var(--unknown);
+  --color-counter: var(--counter);
+  --color-copper: var(--copper);
+  --font-display: var(--font-syne);
+  --font-serif: var(--font-source);
+  --font-mono: var(--font-plex);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  min-height: 100%;
+}
+
+body {
+  margin: 0;
+  background:
+    radial-gradient(circle at 12% 8%, rgba(196, 92, 38, 0.08), transparent 32%),
+    linear-gradient(180deg, #eef1f6 0%, var(--paper) 40%);
+  color: var(--ink);
+  font-family: var(--font-source), "Source Serif 4", Georgia, serif;
+}
+
+a {
+  color: inherit;
+}
+
+button,
+input,
+textarea {
+  font: inherit;
+}
+
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
